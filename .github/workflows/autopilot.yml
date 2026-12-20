@@ -1,0 +1,44 @@
+name: Ca$h Planet autopilot
+on:
+  schedule:
+    - cron: "17 * * * *"   # ogni ora: controlla se c'e' un nuovo articolo
+  workflow_dispatch:
+    inputs:
+      force_latest:
+        description: "Pubblica subito l'ultimo articolo (test)"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Solo genera le immagini, non pubblicare"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: autopilot
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Autopilot
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          FORCE_LATEST: ${{ inputs.force_latest && '1' || '0' }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: python bot.py
+      - name: Anteprima (dry run)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: anteprima
+          path: media/
