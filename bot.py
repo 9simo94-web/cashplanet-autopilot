@@ -138,7 +138,8 @@ def make_images(article, c):
 def git_push(msg):
     subprocess.run(["git", "config", "user.name", "cashplanet-bot"], check=True)
     subprocess.run(["git", "config", "user.email", "bot@users.noreply.github.com"], check=True)
-    subprocess.run(["git", "add", "-A", "media", "state.json"], cwd=HERE, check=True)
+    paths = [p for p in ("media", "state.json") if os.path.exists(os.path.join(HERE, p))]
+    subprocess.run(["git", "add", "-A", *paths], cwd=HERE, check=True)
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=HERE).returncode == 0:
         return
     subprocess.run(["git", "commit", "-m", msg], cwd=HERE, check=True)
@@ -264,6 +265,7 @@ def main():
         if DRY:
             log("DRY_RUN: immagini in", os.path.dirname(story))
             continue
+        save_state(state)
         git_push(f"Contenuti per: {art['title'][:60]}")
         publish(files, story, caption)
         state["seen"] = list(dict.fromkeys(state["seen"] + [i["guid"] for i in todo]))
