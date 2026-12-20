@@ -31,7 +31,8 @@ STATE = os.path.join(HERE, "state.json")
 OUT = os.path.join(HERE, "media")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 BRANCH = os.environ.get("GITHUB_REF_NAME", "main")
-IG = "https://graph.instagram.com/v21.0"
+IG_HOSTS = ["https://graph.instagram.com/v21.0", "https://graph.facebook.com/v21.0"]
+IG = IG_HOSTS[0]
 GEMINI_MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"] if m]
 DRY = os.environ.get("DRY_RUN") == "1"
 
@@ -177,8 +178,25 @@ def wait_url(url):
     raise RuntimeError(f"immagine non raggiungibile: {url}")
 
 
+def pick_host(uid):
+    """Token from Instagram login works on graph.instagram.com, a Facebook/Unified one on graph.facebook.com."""
+    global IG
+    for h in IG_HOSTS:
+        IG = h
+        try:
+            ig("GET", uid, fields="id,username")
+            log("API host:", h)
+            return
+        except Exception as e:
+            log("Host non valido", h, str(e)[:200])
+    raise RuntimeError("Token Instagram non valido su nessun host")
+
+
 def publish(files, story, caption):
-    uid = os.environ.get("IG_USER_ID") or ig("GET", "me", fields="user_id")["user_id"]
+    uid = os.environ.get("IG_USER_ID") or "me"
+    pick_host(uid)
+    if uid == "me":
+        uid = ig("GET", "me", fields="user_id")["user_id"]
     urls = [public_url(f) for f in files]
     for u in urls + [public_url(story)]:
         wait_url(u)

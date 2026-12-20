@@ -31,7 +31,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_USER_ID: "17841480254496256"
           GH_PAT: ${{ secrets.GH_PAT }}
           FORCE_LATEST: ${{ inputs.force_latest && '1' || '0' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
