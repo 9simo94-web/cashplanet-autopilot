@@ -1,7 +1,7 @@
 name: Ca$h Planet autopilot
 on:
   schedule:
-    - cron: "17 * * * *"   # ogni ora: controlla se c'e' un nuovo articolo
+    - cron: "17 9,20 * * *"   # 10:17 e 21:17 ora svizzera (UTC+1)
   workflow_dispatch:
     inputs:
       force_latest:
