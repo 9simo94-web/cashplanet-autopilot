@@ -33,7 +33,7 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "")
 BRANCH = os.environ.get("GITHUB_REF_NAME", "main")
 IG_HOSTS = ["https://graph.instagram.com/v21.0", "https://graph.facebook.com/v21.0"]
 IG = IG_HOSTS[0]
-GEMINI_MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"] if m]
+GEMINI_MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"] if m]
 DRY = os.environ.get("DRY_RUN") == "1"
 
 
@@ -96,21 +96,32 @@ def gemini(article):
     prompt = PROMPT.replace("{title}", article["title"]).replace("{text}", article["text"])
     last = None
     for model in GEMINI_MODELS:
-        for attempt in range(3):
-            r = requests.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
-                json={"contents": [{"parts": [{"text": prompt}]}],
-                      "generationConfig": {"responseMimeType": "application/json", "temperature": 0.8}},
-                timeout=120)
+        for attempt in range(2):
+            try:
+                r = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
+                    json={"contents": [{"parts": [{"text": prompt}]}],
+                          "generationConfig": {"responseMimeType": "application/json", "temperature": 0.8}},
+                    timeout=90)
+            except requests.RequestException as e:
+                last = f"{model}: {e}"
+                log("Gemini timeout/errore rete", last)
+                time.sleep(10)
+                continue
             if r.status_code == 200:
-                txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-                txt = re.sub(r"^```(json)?|```$", "", txt.strip()).strip()
-                return json.loads(txt)
+                try:
+                    txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    txt = re.sub(r"^```(json)?|```$", "", txt.strip()).strip()
+                    return json.loads(txt)
+                except Exception as e:
+                    last = f"{model}: risposta non valida {e}"
+                    log("Gemini", last)
+                    continue
             last = f"{model}: {r.status_code} {r.text[:300]}"
             log("Gemini error", last)
             if r.status_code in (404, 400):
                 break
-            time.sleep(20 * (attempt + 1))
+            time.sleep(15 * (attempt + 1))
     raise RuntimeError(f"Gemini non disponibile: {last}")
 
 
